@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spot Camera Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0c10;
+            --bg-panel: #12151c;
+            --bg-card: #1a1e28;
+            --border: #2a2f3e;
+            --text-primary: #e4e8f1;
+            --text-secondary: #7a8199;
+            --accent: #f5c542;
+            --accent-dim: rgba(245, 197, 66, 0.12);
+            --danger: #e54d4d;
+            --success: #3ecf8e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-panel);
+        }
+
+        .logo-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+        }
+
+        .logo-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        header h1 {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .status-badge {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge.connected {
+            background: rgba(62, 207, 142, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(62, 207, 142, 0.25);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ── Layout ── */
+        .dashboard {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-label {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            padding: 0 20px;
+            margin-bottom: 12px;
+        }
+
+        .camera-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 0 8px;
+        }
+
+        .camera-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 400;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .camera-btn:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .camera-btn.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .camera-btn .cam-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            flex-shrink: 0;
+            transition: background 0.15s ease;
+        }
+
+        .camera-btn.active .cam-dot {
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(245, 197, 66, 0.5);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .sidebar-footer p {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'IBM Plex Mono', monospace;
+            line-height: 1.5;
+        }
+
+        /* ── Viewer ── */
+        .viewer {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .viewer-bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            z-index: 1;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            opacity: 0.4;
+        }
+
+        .empty-state h2 {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .stream-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 960px;
+            display: none;
+        }
+
+        .stream-container.active {
+            display: block;
+        }
+
+        .stream-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .stream-title {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stream-title .rec-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .stream-meta {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .stream-frame {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #000;
+            aspect-ratio: 4/3;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .dashboard {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 12px 0;
+            }
+            .camera-list {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 4px;
+                padding: 0 12px;
+            }
+            .camera-btn {
+                white-space: nowrap;
+                padding: 8px 14px;
+                font-size: 13px;
+            }
+            .sidebar-footer {
+                display: none;
+            }
+            .viewer {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-group">
+            <div class="logo-icon">
+                <!-- simple robot/camera icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="#0a0c10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M3 9h2M19 9h2M12 3v2"/>
+                    <rect x="4" y="7" width="16" height="12" rx="2"/>
+                </svg>
+            </div>
+            <h1>Spot Cameras</h1>
+        </div>
+        <div class="status-badge connected">
+            <span class="status-dot"></span>
+            Connected
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <nav class="sidebar">
+            <div class="sidebar-label">Camera Sources</div>
+            <ul class="camera-list">
+                {% for cam_id, cam_label in cameras.items() %}
+                <li>
+                    <button class="camera-btn" data-camera="{{ cam_id }}" onclick="selectCamera('{{ cam_id }}', '{{ cam_label }}')">
+                        <span class="cam-dot"></span>
+                        {{ cam_label }}
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="sidebar-footer">
+                <p>Boston Dynamics Spot<br>MJPEG Stream · Flask</p>
+            </div>
+        </nav>
+
+        <main class="viewer">
+            <div class="viewer-bg-grid"></div>
+
+            <!-- Shown when no camera is selected -->
+            <div class="empty-state" id="emptyState">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <h2>No camera selected</h2>
+                <p>Choose a source from the sidebar to begin streaming.</p>
+            </div>
+
+            <!-- Active stream -->
+            <div class="stream-container" id="streamContainer">
+                <div class="stream-header">
+                    <div class="stream-title">
+                        <span class="rec-dot"></span>
+                        <span id="streamLabel">—</span>
+                    </div>
+                    <span class="stream-meta" id="streamMeta"></span>
+                </div>
+                <img class="stream-frame" id="streamImg" src="" alt="Camera stream">
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentCamera = null;
+
+        function selectCamera(cameraId, label) {
+            // Update active button
+            document.querySelectorAll('.camera-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.querySelector(`[data-camera="${cameraId}"]`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            // Show stream
+            document.getElementById('emptyState').style.display = 'none';
+            const container = document.getElementById('streamContainer');
+            container.classList.add('active');
+
+            document.getElementById('streamLabel').textContent = label;
+            document.getElementById('streamMeta').textContent = cameraId;
+
+            // Set (or switch) the MJPEG source
+            const img = document.getElementById('streamImg');
+            img.src = '/stream/' + cameraId;
+            currentCamera = cameraId;
+        }
+    </script>
+</body>
+</html>
